@@ -31,6 +31,12 @@
 #include "dht11.h"
 #include "mq2.h"
 #include "esp8266.h"
+#include "buzzer.h"
+#include "fan.h"
+#include "mqtt.h"
+#include "schedule.h"
+#include "serial_cmd.h"
+#include "cJSON.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -40,7 +46,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+/* WiFi配置 —— 根据实际情况修改 */
+#define WIFI_SSID       "icekold"
+#define WIFI_PASSWORD   "18636074500"
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -51,7 +59,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+static uint8_t wifi_connected = 0;
+static uint8_t mqtt_init_done = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -62,6 +71,64 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+/*---------------------------------------------------------------------------
+ * MQTT控制消息回调 —— 重写mqtt.c中的弱定义函数
+ * 解析控制指令JSON并执行对应操作
+ *---------------------------------------------------------------------------*/
+void MQTT_OnControlMessage(const char *payload, uint16_t len)
+{
+    cJSON *root, *cmd, *val;
+    char buf[256];
+
+    /* 拷贝到临时缓冲区并添加结束符 */
+    if(len >= sizeof(buf)) len = sizeof(buf) - 1;
+    memcpy(buf, payload, len);
+    buf[len] = '\0';
+
+    root = cJSON_Parse(buf);
+    if(root != NULL)
+    {
+        cmd = cJSON_GetObjectItem(root, "cmd");
+        val = cJSON_GetObjectItem(root, "val");
+
+        if(cmd != NULL && val != NULL && cJSON_IsString(cmd) && cJSON_IsNumber(val))
+        {
+            if(strcmp(cmd->valuestring, "fan") == 0)
+            {
+                if(val->valueint) Fan_On();
+                else Fan_Off();
+            }
+            else if(strcmp(cmd->valuestring, "buzzer") == 0)
+            {
+                if(val->valueint) Buzzer_On();
+                else Buzzer_Off();
+            }
+        }
+        cJSON_Delete(root);
+    }
+}
+
+/*---------------------------------------------------------------------------
+ * 打包传感器数据为JSON并通过MQTT发布
+ * 使用sprintf直接拼接JSON，避免cJSON动态内存分配（堆太小会导致malloc失败）
+ *---------------------------------------------------------------------------*/
+static void PublishSensorData(void)
+{
+    static char json_buf[256];
+
+    snprintf(json_buf, sizeof(json_buf),
+        "{\"temp\":%d,\"humi\":%d,\"smoke\":%.1f,"
+        "\"vrms\":%.1f,\"irms\":%.3f,\"power\":%.1f,"
+        "\"pf\":%.2f,\"freq\":%.1f,\"kwh\":%.2f,"
+        "\"fan\":%d,\"buzzer\":%d}",
+        DHT11_Data.temp_int, DHT11_Data.humi_int, MQ2_Quality,
+        Vrms, Irms, PActive,
+        PowerFactor, Frequency, W_KWH,
+        Fan_GetState(), Buzzer_GetState());
+
+    MQTT_Publish(MQTT_TOPIC_SENSOR, json_buf);
+}
 
 /* USER CODE END 0 */
 
@@ -100,48 +167,107 @@ int main(void)
   MX_ADC1_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-  
-  DWT_Init(); // 开启DWT实现微妙级延时
-  HAL_UART_Receive_IT(&huart1, &sui101a_rx_data, 1);// 开启串口1接收中断（每次接收1字节）
+
+  DWT_Init();  /* 开启DWT实现微秒级延时 */
+  HAL_UART_Receive_IT(&huart1, &sui101a_rx_data, 1); /* 开启串口1接收中断 */
+  SerialCmd_Init();   /* 初始化串口2命令接收（与QT通信） */
+  Schedule_Init();    /* 初始化课表铃声 */
+
+  printf("系统启动中...\r\n");
+
+  /* 初始化ESP8266并连接WiFi */
+  if(ESP8266_Init() == 0)
+  {
+      printf("ESP8266初始化成功\r\n");
+      if(ESP8266_ConnectWiFi(WIFI_SSID, WIFI_PASSWORD) == 0)
+      {
+          printf("WiFi连接成功\r\n");
+          wifi_connected = 1;
+
+          /* 获取NTP时间 */
+          if(ESP8266_NTP_GetTime() == 0)
+          {
+              printf("NTP时间同步成功: %02d:%02d:%02d\r\n", ntp_hour, ntp_minute, ntp_second);
+          }
+
+          /* 连接MQTT服务器 */
+          if(ESP8266_ConnectTCP(MQTT_SERVER, MQTT_PORT) == 0)
+          {
+              printf("TCP连接MQTT服务器成功\r\n");
+              if(MQTT_Connect(MQTT_CLIENT_ID) == 0)
+              {
+                  printf("MQTT连接成功\r\n");
+                  MQTT_Subscribe(MQTT_TOPIC_CONTROL);
+                  mqtt_init_done = 1;
+              }
+          }
+      }
+  }
+  if(!wifi_connected)
+  {
+      printf("ESP8266初始化失败，仅本地模式运行\r\n");
+  }
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   uint32_t last_tick = HAL_GetTick();
+  uint32_t last_ping_tick = HAL_GetTick();
+  uint32_t last_ntp_tick = HAL_GetTick();
   while (1)
   {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    if(HAL_GetTick() - last_tick >= 1000) // 每隔1秒查询一次
+
+    /* ========== 处理串口/MQTT接收到的控制指令 ========== */
+    SerialCmd_Process();
+    if(mqtt_init_done)
     {
-      last_tick = HAL_GetTick();
-	  
-	  /// SUI交流电能计量模块数据读取	
-      if(SUI_101A_Get(1) == 0) // SUI101A 测量值读取
-      {
-        // 通过串口2发送给电脑
-        printf(" | V:%10.05f | I:%10.05f | P:%10.05f | PF:%10.05f | F:%10.05f | W:%10.05f |\r\n",
-               Vrms, Irms, PActive, PowerFactor, Frequency, W_KWH);
-      }
-	  
-	  
-	  /// DHT11温湿度传感器数据读取
-	  if(DHT11_ReadData(&DHT11_Data))
-	  {
-		printf("湿度：%d RH ，温度：%d ℃ \n", DHT11_Data.humi_int, DHT11_Data.temp_int);
-      }
-      else
-      {
-		printf("Read DHT11 ERROR!\n");
-      }
-	  
-	  /// MQ2烟雾传感器数据读取
-	  MQ2_Get_Value();
-	  printf("烟雾浓度: %1.3f%%",MQ2_Quality);
+        MQTT_ProcessReceived();
     }
-	
+
+    /* ========== 每1秒执行一次的定时任务 ========== */
+    if(HAL_GetTick() - last_tick >= 1000)
+    {
+        last_tick = HAL_GetTick();
+
+        /* NTP时钟维持 */
+        NTP_TimeTick();
+
+        /* 检查课表铃声 */
+        Schedule_Check();
+
+        /* 读取传感器数据 */
+        SUI_101A_Get(1);
+        DHT11_ReadData(&DHT11_Data);
+        MQ2_Get_Value();
+
+        /* 通过串口2发送JSON给QT客户端 */
+        SerialCmd_SendSensorData();
+
+        /* 通过MQTT发布传感器数据给APP */
+        if(mqtt_init_done)
+        {
+            PublishSensorData();
+        }
+    }
+
+    /* ========== 每30秒MQTT心跳 ========== */
+    if(mqtt_init_done && (HAL_GetTick() - last_ping_tick >= 30000))
+    {
+        last_ping_tick = HAL_GetTick();
+        MQTT_PingReq();
+    }
+
+    /* ========== 每小时重新同步NTP时间 ========== */
+    if(wifi_connected && (HAL_GetTick() - last_ntp_tick >= 3600000))
+    {
+        last_ntp_tick = HAL_GetTick();
+        ESP8266_NTP_GetTime();
+    }
+
   }
   /* USER CODE END 3 */
 }
@@ -195,12 +321,18 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-	if(huart->Instance == USART1)
-	{
-		SUI101A_UART_RxCpltCallback();
-	}
-	
-	ESP8266_UART_RxCpltCallback(&ESP8266_UART_HandleTypeDef);
+    if(huart->Instance == USART1)
+    {
+        SUI101A_UART_RxCpltCallback();
+    }
+    else if(huart->Instance == USART2)
+    {
+        SerialCmd_UART_RxCpltCallback();
+    }
+    else if(huart->Instance == USART3)
+    {
+        ESP8266_UART_RxCpltCallback(huart);
+    }
 }
 /* USER CODE END 4 */
 

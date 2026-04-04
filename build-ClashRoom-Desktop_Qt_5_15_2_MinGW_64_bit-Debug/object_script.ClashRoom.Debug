@@ -1,0 +1,15 @@
+debug/main.o
+debug/mainwindow.o
+debug/serialmanager.o
+debug/dashboardwidget.o
+debug/controlwidget.o
+debug/chartwidget.o
+debug/schedulewidget.o
+debug/datamodel.o
+debug/moc_mainwindow.o
+debug/moc_serialmanager.o
+debug/moc_dashboardwidget.o
+debug/moc_controlwidget.o
+debug/moc_chartwidget.o
+debug/moc_schedulewidget.o
+debug/moc_datamodel.o

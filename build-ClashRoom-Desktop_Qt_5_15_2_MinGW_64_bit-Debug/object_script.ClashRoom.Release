@@ -1,0 +1,15 @@
+release/main.o
+release/mainwindow.o
+release/serialmanager.o
+release/dashboardwidget.o
+release/controlwidget.o
+release/chartwidget.o
+release/schedulewidget.o
+release/datamodel.o
+release/moc_mainwindow.o
+release/moc_serialmanager.o
+release/moc_dashboardwidget.o
+release/moc_controlwidget.o
+release/moc_chartwidget.o
+release/moc_schedulewidget.o
+release/moc_datamodel.o

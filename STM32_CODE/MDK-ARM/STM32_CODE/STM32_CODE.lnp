@@ -26,8 +26,14 @@
 "stm32_code\dht11.o"
 "stm32_code\mq2.o"
 "stm32_code\esp8266.o"
+"stm32_code\fan.o"
+"stm32_code\mqtt.o"
+"stm32_code\schedule.o"
+"stm32_code\serial_cmd.o"
+"stm32_code\buzzer.o"
 "stm32_code\uart_printf.o"
 "stm32_code\delay.o"
+"stm32_code\cjson.o"
 --library_type=microlib --strict --scatter "STM32_CODE\STM32_CODE.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers

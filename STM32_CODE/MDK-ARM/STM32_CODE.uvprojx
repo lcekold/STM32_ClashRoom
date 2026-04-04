@@ -81,7 +81,7 @@
           </BeforeMake>
           <AfterMake>
             <RunUserProg1>0</RunUserProg1>
-            <RunUserProg2>0</RunUserProg2>
+            <RunUserProg2>1</RunUserProg2>
             <UserProg1Name></UserProg1Name>
             <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32F103xB</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;../HardWare/SUI_101A;../BSP/Uart_Printf;../BSP/Delay;../HardWare/DHT11;../HardWare/MQ2;..\HardWare\ESP8266</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;../HardWare/SUI_101A;../BSP/Uart_Printf;../BSP/Delay;../HardWare/DHT11;../HardWare/MQ2;../HardWare/ESP8266;../HardWare/Buzzer;../HardWare/Fan;../HardWare/MQTT;../HardWare/Schedule;../HardWare/SerialCmd;../ThirdParty/cJSON</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -692,6 +692,31 @@
               <FileType>1</FileType>
               <FilePath>..\HardWare\ESP8266\esp8266.c</FilePath>
             </File>
+            <File>
+              <FileName>fan.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\HardWare\Fan\fan.c</FilePath>
+            </File>
+            <File>
+              <FileName>mqtt.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\HardWare\MQTT\mqtt.c</FilePath>
+            </File>
+            <File>
+              <FileName>schedule.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\HardWare\Schedule\schedule.c</FilePath>
+            </File>
+            <File>
+              <FileName>serial_cmd.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\HardWare\SerialCmd\serial_cmd.c</FilePath>
+            </File>
+            <File>
+              <FileName>buzzer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\HardWare\Buzzer\buzzer.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -706,6 +731,11 @@
               <FileName>delay.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\BSP\Delay\delay.c</FilePath>
+            </File>
+            <File>
+              <FileName>cJSON.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\ThirdParty\cJSON\cJSON.c</FilePath>
             </File>
           </Files>
         </Group>

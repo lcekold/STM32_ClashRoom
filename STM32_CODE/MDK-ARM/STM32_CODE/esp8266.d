@@ -30,5 +30,6 @@ stm32_code\esp8266.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_flash_ex
 stm32_code\esp8266.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_pwr.h
 stm32_code\esp8266.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h
 stm32_code\esp8266.o: ../Core/Inc/usart.h
-stm32_code\esp8266.o: C:\Industrialsoftware\keil5.24\ARM\ARMCC\Bin\..\include\stdio.h
 stm32_code\esp8266.o: C:\Industrialsoftware\keil5.24\ARM\ARMCC\Bin\..\include\string.h
+stm32_code\esp8266.o: C:\Industrialsoftware\keil5.24\ARM\ARMCC\Bin\..\include\stdio.h
+stm32_code\esp8266.o: ../BSP/Delay/delay.h

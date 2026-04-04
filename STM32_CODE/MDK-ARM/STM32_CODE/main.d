@@ -39,4 +39,10 @@ stm32_code\main.o: ../BSP/Uart_Printf/Uart_Printf.h
 stm32_code\main.o: ../BSP/Delay/delay.h
 stm32_code\main.o: ../HardWare/DHT11/dht11.h
 stm32_code\main.o: ../HardWare/MQ2/mq2.h
-stm32_code\main.o: ..\HardWare\ESP8266\esp8266.h
+stm32_code\main.o: ../HardWare/ESP8266/esp8266.h
+stm32_code\main.o: ../HardWare/Buzzer/buzzer.h
+stm32_code\main.o: ../HardWare/Fan/fan.h
+stm32_code\main.o: ../HardWare/MQTT/mqtt.h
+stm32_code\main.o: ../HardWare/Schedule/schedule.h
+stm32_code\main.o: ../HardWare/SerialCmd/serial_cmd.h
+stm32_code\main.o: ../ThirdParty/cJSON/cJSON.h
